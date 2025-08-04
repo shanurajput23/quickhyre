@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vehicle Tracker</title>
+
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+  <style>
+    body, html {
+      margin: 0;
+      padding: 0;
+    }
+    #map {
+      height: 100vh;
+      width: 100%;
+    }
+    #controls {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      z-index: 1000;
+    }
+    button {
+      padding: 10px 20px;
+      margin-right: 10px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="controls">
+    <button id="startBtn">Start</button>
+    <button id="stopBtn">Stop</button>
+  </div>
+  <div id="map"></div>
+
+  <!-- Leaflet JS -->
+  <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+
+  <script>
+    const map = L.map('map').setView([17.385044, 78.486671], 15);
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '© OpenStreetMap contributors'
+    }).addTo(map);
+
+    let marker;
+    let path = [];
+    let interval = null;
+    let index = 0;
+    let locations = [];
+
+    const carIcon = L.icon({
+      iconUrl: 'https://cdn-icons-png.flaticon.com/512/61/61168.png',
+      iconSize: [40, 40],
+      iconAnchor: [20, 20]
+    });
+
+    async function fetchData() {
+      const res = await fetch('http://localhost:3000/api/vehicle');
+      locations = await res.json();
+    }
+
+    function startTracking() {
+      if (!locations.length || interval) return;
+
+      interval = setInterval(() => {
+        if (index >= locations.length) {
+          clearInterval(interval);
+          interval = null;
+          return;
+        }
+
+        const { latitude, longitude } = locations[index];
+        const latlng = [latitude, longitude];
+        path.push(latlng);
+
+        if (!marker) {
+          marker = L.marker(latlng, { icon: carIcon }).addTo(map);
+        } else {
+          marker.setLatLng(latlng);
+        }
+
+        L.polyline(path, { color: 'blue' }).addTo(map);
+        index++;
+      }, 2000);
+    }
+
+    function stopTracking() {
+      clearInterval(interval);
+      interval = null;
+    }
+
+    // Button event listeners
+    document.getElementById('startBtn').addEventListener('click', startTracking);
+    document.getElementById('stopBtn').addEventListener('click', stopTracking);
+
+    // Fetch data when page loads
+    fetchData();
+  </script>
+</body>
+</html>
